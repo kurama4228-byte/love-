@@ -3,16 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>For You</title>
+  <title>Bloom</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%;
       height: 100%;
-      background: #050206;
+      background: #050305;
       overflow: hidden;
-      touch-action: none;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: manipulation;
     }
     canvas {
       display: block;
@@ -21,54 +20,30 @@
     }
     .hint {
       position: fixed;
-      bottom: 24px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 190, 210, 0.6);
-      font-size: 12px;
-      letter-spacing: 0.6px;
+      color: rgba(255, 195, 210, 0.5);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.4px;
       pointer-events: none;
       user-select: none;
-      text-align: center;
-      width: 92%;
     }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div class="hint">тапни — следующее фото и вспышка · проведи пальцем</div>
+  <div class="hint">тапни — раскрыть заново</div>
 
   <script>
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
-    const phrases = [
-      "Я тебя люблю", "Я тебе кохаю", "I love you", "Te amo", "Je t'aime",
-      "Ich liebe dich", "Ti amo", "Seni seviyorum", "Eu te amo", "Kocham cię",
-      "Σ' αγαπώ", "愛してる", "사랑해", "Jag älskar dig", "Anh yêu em"
-    ];
-
-    // Имена файлов фоток, которые ты закинул в корень репозитория love-
-    const photoFiles = ["1.jpg", "2.jpg", "3.jpg"];
-    const photos = [];
-    let currentPhotoIdx = 0;
-    let photoAlpha = 0;
-    let lastPhotoSwitch = performance.now();
-
-    photoFiles.forEach((src, i) => {
-      const img = new Image();
-      img.src = src;
-      img.onload = () => {
-        photos[i] = img;
-      };
-    });
-
+    const WORD = "я*для*тебя*";
     let w = 0, h = 0, dpr = 1;
-    let nodes = [];
-    let sparks = [];
-    let trail = [];
-    const startTime = performance.now();
-    let burstUntil = 0;
+    let glyphs = [];
+    let animStart = performance.now();
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -77,223 +52,138 @@
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildNodes();
+      generateFlower();
     }
 
-    function heartPoint(t) {
-      const x = 16 * Math.pow(Math.sin(t), 3);
-      const y = -(
-        13 * Math.cos(t) -
-        5 * Math.cos(2 * t) -
-        2 * Math.cos(3 * t) -
-        Math.cos(4 * t)
-      );
-      return { x, y };
-    }
+    // 3D-параметрическая поверхность розы/цветка с проецированием в текстовые глифы
+    function generateFlower() {
+      glyphs = [];
+      const cell = Math.max(7.5, Math.min(11, Math.min(w, h) / 56));
+      const cols = Math.floor(w / cell);
+      const rows = Math.floor(h / cell);
+      const zbuf = Array.from({ length: rows }, () => new Float32Array(cols).fill(Infinity));
 
-    function buildNodes() {
-      const scale = Math.min(w, h) / 35;
-      const count = Math.min(92, Math.max(58, Math.floor((w * h) / 9000)));
+      const scale = Math.min(w, h) * 0.34;
       const cx = w * 0.5;
-      const cy = h * 0.47;
+      const cy = h * 0.53;
 
-      nodes = Array.from({ length: count }, (_, i) => {
-        const t = (i / count) * Math.PI * 2;
-        const p = heartPoint(t);
-        const layer = i % 6 === 0 ? 0.78 : 1;
-        const existing = nodes[i];
+      const uSteps = 78;
+      const vSteps = 34;
 
-        return {
-          x: existing ? existing.x : cx + (Math.random() - 0.5) * w * 0.8,
-          y: existing ? existing.y : cy + (Math.random() - 0.5) * h * 0.8,
-          vx: 0,
-          vy: 0,
-          baseX: p.x * scale * layer,
-          baseY: p.y * scale * layer,
-          text: phrases[i % phrases.length],
-          hue: 336 + (i % 6) * 5,
-          alpha: layer < 1 ? 0.55 : 0.95,
-          size: Math.max(9.5, Math.min(14, scale * 0.56)),
-          phase: i * 0.17
-        };
-      });
-    }
+      for (let iu = 0; iu <= uSteps; iu++) {
+        const u = (iu / uSteps) * Math.PI * 10; // витки лепестков
+        for (let iv = 0; iv <= vSteps; iv++) {
+          const v = iv / vSteps;
 
-    function nextPhoto(now) {
-      const validCount = photos.filter(Boolean).length;
-      if (!validCount) return;
-      for (let step = 1; step <= photoFiles.length; step++) {
-        const idx = (currentPhotoIdx + step) % photoFiles.length;
-        if (photos[idx]) {
-          currentPhotoIdx = idx;
-          photoAlpha = 0.15;
-          lastPhotoSwitch = now;
-          break;
+          // Форма лепестков розы
+          const petal = Math.pow(1 - 0.5 * Math.pow((1.25 * Math.pow(1 - (v % 0.25) * 4, 2) - 0.25), 2), 2);
+          const angle = u;
+          const r = (0.2 + 0.85 * v) * petal;
+
+          // 3D координаты
+          const x3 = r * Math.cos(angle);
+          const z3 = r * Math.sin(angle);
+          const y3 =
+            0.95 * Math.pow(v, 1.35) * Math.sin(angle * 0.5 + v * 4) -
+            0.42 * v * v +
+            0.18 * Math.cos(angle * 3) * v;
+
+          // Лёгкий наклон камеры сверху-спереди (как на референсе)
+          const tilt = 0.62;
+          const yRot = y3 * Math.cos(tilt) - z3 * Math.sin(tilt);
+          const zRot = y3 * Math.sin(tilt) + z3 * Math.cos(tilt);
+
+          const depth = zRot + 2.6;
+          const px = cx + (x3 * scale) / (depth * 0.55);
+          const py = cy - (yRot * scale) / (depth * 0.55);
+
+          const col = Math.floor(px / cell);
+          const row = Math.floor(py / cell);
+          if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+
+          if (depth < zbuf[row][col]) {
+            zbuf[row][col] = depth;
+            const idx = (col + row * 3 + iu) % WORD.length;
+            const ch = WORD[idx];
+            const shade = Math.max(0, Math.min(1, (v * 0.72 + (1 - (depth - 1.6) / 2.2) * 0.45)));
+            const radial = Math.hypot(px - cx, py - cy) / scale;
+
+            glyphs.push({
+              x: px,
+              y: py,
+              ch,
+              shade,
+              radial,
+              bloomOrder: v * 0.75 + radial * 0.25 + (iu % 7) * 0.015
+            });
+          }
         }
       }
+
+      // Сортируем от сердцевины к краям для плавного раскрытия
+      glyphs.sort((a, b) => a.bloomOrder - b.bloomOrder);
     }
 
-    function spawnBurst(x, y, amount = 34) {
-      for (let i = 0; i < amount; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1.4 + Math.random() * 5;
-        sparks.push({
-          x, y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          decay: 0.016 + Math.random() * 0.02,
-          r: 1.5 + Math.random() * 2.4,
-          hue: 335 + Math.random() * 35
-        });
-      }
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
     }
 
-    function addTrail(x, y) {
-      trail.push({ x, y, life: 1 });
-      if (trail.length > 40) trail.shift();
-      if (Math.random() < 0.4) spawnBurst(x, y, 2);
-    }
+    function render(now) {
+      const elapsed = (now - animStart) / 1000;
+      const duration = 3.2; // длительность раскрытия цветка
 
-    window.addEventListener("pointerdown", (e) => {
-      const now = performance.now();
-      burstUntil = now + 900;
-      nextPhoto(now);
-      spawnBurst(e.clientX, e.clientY, 40);
-
-      for (const n of nodes) {
-        const dx = n.x - e.clientX;
-        const dy = n.y - e.clientY;
-        const dist = Math.hypot(dx, dy) + 1;
-        if (dist < 220) {
-          const force = (220 - dist) * 0.06;
-          n.vx += (dx / dist) * force;
-          n.vy += (dy / dist) * force;
-        }
-      }
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      if (e.buttons || e.pointerType === "touch") {
-        addTrail(e.clientX, e.clientY);
-      }
-    });
-
-    function drawPhotoMedallion(cx, cy, radius, now, intro) {
-      const img = photos[currentPhotoIdx];
-      if (!img) return;
-
-      if (now - lastPhotoSwitch > 4200) {
-        nextPhoto(now);
-      }
-      photoAlpha = Math.min(1, photoAlpha + 0.035);
-
-      ctx.save();
-      ctx.globalAlpha = intro * photoAlpha * 0.96;
-
-      // Неоновая рамка
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 65, 130, 0.85)";
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = "rgba(255, 45, 110, 0.9)";
-      ctx.shadowBlur = 18;
-      ctx.stroke();
-
-      // Обрезка по кругу с сохранением пропорций (cover)
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.clip();
-
-      const scale = Math.max((radius * 2) / img.width, (radius * 2) / img.height);
-      const dw = img.width * scale;
-      const dh = img.height * scale;
-      ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
-      ctx.restore();
-    }
-
-    function draw(now) {
-      const tSec = (now - startTime) * 0.001;
-      const beat = 1 + Math.sin(tSec * 2.4) * 0.04 + (now < burstUntil ? 0.045 : 0);
-      const intro = Math.min(1, tSec / 1.8);
-
-      ctx.fillStyle = "rgba(5, 2, 6, 0.24)";
+      ctx.fillStyle = "#050305";
       ctx.fillRect(0, 0, w, h);
 
-      const cx = w * 0.5;
-      const cy = h * 0.47;
-
-      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.55);
-      grad.addColorStop(0, `rgba(255, 35, 95, ${0.14 * beat})`);
-      grad.addColorStop(0.5, "rgba(120, 10, 55, 0.06)");
-      grad.addColorStop(1, "rgba(5, 2, 6, 0)");
+      // Мягкое свечение позади бутона
+      const glowRadius = Math.min(w, h) * (0.25 + Math.min(1, elapsed / duration) * 0.22);
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, glowRadius);
+      grad.addColorStop(0, "rgba(255, 70, 125, 0.16)");
+      grad.addColorStop(1, "rgba(5, 3, 5, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Фотка внутри сердца
-      const radius = Math.min(w, h) * 0.165 * beat;
-      drawPhotoMedallion(cx, cy + 6, radius, now, intro);
-
-      // Шлейф пальца
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const p = trail[i];
-        p.life -= 0.035;
-        if (p.life <= 0) {
-          trail.splice(i, 1);
-          continue;
-        }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 12 * p.life, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 70, 130, ${p.life * 0.25})`;
-        ctx.fill();
-      }
-
-      // Фразы по контуру сердца
+      const fontSize = Math.max(8, Math.min(12, Math.min(w, h) / 52));
+      ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      for (const n of nodes) {
-        const wobble = Math.sin(tSec * 1.8 + n.phase) * 2.2;
-        const tx = cx + n.baseX * beat + wobble;
-        const ty = cy + n.baseY * beat + Math.cos(tSec * 1.5 + n.phase) * 2.2;
 
-        n.vx = (n.vx + (tx - n.x) * 0.055) * 0.84;
-        n.vy = (n.vy + (ty - n.y) * 0.055) * 0.84;
-        n.x += n.vx;
-        n.y += n.vy;
+      const cx = w * 0.5;
+      const cy = h * 0.53;
+      const breath = 1 + Math.sin(elapsed * 1.6) * 0.018;
 
-        const alpha = n.alpha * (0.25 + 0.75 * intro);
-        ctx.font = `600 ${n.size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-        ctx.shadowColor = `hsla(${n.hue}, 100%, 60%, 0.75)`;
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = `hsla(${n.hue}, 100%, 66%, ${alpha})`;
-        ctx.fillText(n.text, n.x, n.y);
+      const total = glyphs.length;
+      for (let i = 0; i < total; i++) {
+        const g = glyphs[i];
+        const revealAt = (i / total) * 0.78;
+        const localT = Math.max(0, Math.min(1, (elapsed - revealAt * duration) / 0.65));
+        if (localT <= 0) continue;
+
+        const p = easeOutCubic(localT);
+        // Раскрытие из центра наружу
+        const spread = 0.28 + 0.72 * p;
+        const drawX = cx + (g.x - cx) * spread * breath;
+        const drawY = cy + (g.y - cy) * spread * breath;
+
+        // Градиент от тёмно-бордового к ярко-розовому/коралловому
+        const hue = 336 + g.shade * 20;
+        const sat = 78 + g.shade * 22;
+        const light = 22 + g.shade * 54;
+
+        ctx.fillStyle = `hsla(${hue}, ${sat}%, ${light}%, ${0.25 + 0.75 * p})`;
+        ctx.fillText(g.ch, drawX, drawY);
       }
 
-      // Искры
-      ctx.shadowBlur = 0;
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.vx *= 0.96;
-        s.vy *= 0.96;
-        s.life -= s.decay;
-        if (s.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${s.hue}, 100%, 68%, ${s.life})`;
-        ctx.fill();
-      }
-
-      requestAnimationFrame(draw);
+      requestAnimationFrame(render);
     }
 
     window.addEventListener("resize", resize);
+    window.addEventListener("pointerdown", () => {
+      animStart = performance.now();
+    });
+
     resize();
-    requestAnimationFrame(draw);
+    requestAnimationFrame(render);
   </script>
 </body>
 </html>
