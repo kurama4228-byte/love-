@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Telegram Chat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #0b050a;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        /* Имитация экрана телефона */
+        #phone-container {
+            width: 100%;
+            height: 100%;
+            max-width: 450px;
+            max-height: 920px;
+            background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.75)), 
+                        url('https://images.unsplash.com/photo-1579546929518-9e396f3cc809?q=80&w=1080') no-repeat center center;
+            background-size: cover;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        /* Темная накладка в стиле аниме/красной эстетики как в видео */
+        #phone-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 50% 30%, rgba(139, 0, 50, 0.35) 0%, rgba(15, 5, 12, 0.85) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Шапка чата Telegram */
+        .chat-header {
+            position: relative;
+            z-index: 2;
+            padding: 45px 16px 12px;
+            background: rgba(15, 6, 12, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+        }
+        .back-btn { font-size: 20px; cursor: pointer; }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #8b1334;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .user-info {
+            flex-grow: 1;
+        }
+        .user-name { font-weight: 600; font-size: 15px; }
+        .user-status { font-size: 12px; color: #a58ca0; }
+
+        /* Рабочая область чата */
+        .chat-messages {
+            flex-grow: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            position: relative;
+            z-index: 2;
+            padding-bottom: 30px;
+        }
+
+        /* Системное сообщение */
+        .system-msg {
+            align-self: center;
+            background: rgba(25, 12, 21, 0.8);
+            border: 1px solid rgba(255, 64, 129, 0.2);
+            color: #ff94b8;
+            padding: 6px 14px;
+            border-radius: 14px;
+            font-size: 12px;
+            text-align: center;
+            margin: 10px 0;
+            max-width: 85%;
+        }
+
+        /* Облака сообщений */
+        .msg {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 14.5px;
+            line-height: 1.4;
+            color: #ffffff;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .msg-time {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.45);
+            float: right;
+            margin-top: 5px;
+            margin-left: 8px;
+        }
+        .msg.incoming {
+            align-self: flex-start;
+            background: rgba(36, 22, 32, 0.9);
+            border-bottom-left-radius: 4px;
+        }
+        .msg.outgoing {
+            align-self: flex-end;
+            background: rgba(82, 22, 45, 0.9);
+            border-bottom-right-radius: 4px;
+        }
+        .msg img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* Закрепленное / Секретное сообщение */
+        .secret-box {
+            align-self: center;
+            width: 100%;
+            max-width: 320px;
+            background: rgba(30, 10, 18, 0.95);
+            border: 1px solid rgba(230, 25, 75, 0.4);
+            border-radius: 18px;
+            padding: 14px;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+        .secret-title {
+            font-size: 13.5px;
+            color: #ff85a2;
+            font-weight: 600;
+        }
+        .secret-btn {
+            background: #d11a47;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .secret-btn:active {
+            transform: scale(0.97);
+            background: #b01237;
+        }
+        .secret-hint {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* ТЕРМИНАЛ ЗАГРУЗКИ */
+        #terminal-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000;
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            padding: 60px 24px;
+            font-family: "Courier New", Courier, monospace;
+            color: #d11a47;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .term-line {
+            opacity: 0;
+            white-space: pre-wrap;
+            margin-bottom: 12px;
+        }
+        .term-success {
+            color: #00ff66;
+            font-weight: bold;
+        }
+        .term-cursor::after {
+            content: ' _';
+            animation: blink 0.8s infinite;
+        }
+
+        /* ЭКРАН "I LOVE YOU" */
+        #love-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000;
+            z-index: 11;
+            display: none;
+            overflow: hidden;
+        }
+        .love-word {
+            position: absolute;
+            color: #ff2a5f;
+            font-weight: bold;
+            white-space: nowrap;
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            text-shadow: 0 0 8px rgba(255, 42, 95, 0.6);
+            transition: transform 1s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s;
+        }
+
+        /* Анимации */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(209, 26, 71, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(209, 26, 71, 0.6); }
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="phone-container">
+        <!-- Шапка -->
+        <div class="chat-header">
+            <div class="back-btn">←</div>
+            <div class="avatar">К</div>
+            <div class="user-info">
+                <div class="user-name">Кися ❤️</div>
+                <div class="user-status">в сети</div>
+            </div>
+        </div>
+
+        <!-- Сообщения чата -->
+        <div class="chat-messages">
+            <div class="system-msg">Вы установили новые обои у себя и Кися ❤️</div>
+
+            <div class="msg incoming">
+                Ладно оставляй
+                <span class="msg-time">18:32</span>
+            </div>
+
+            <div class="msg incoming">
+                Включай запись экрана
+                <span class="msg-time">18:32</span>
+            </div>
+
+            <div class="msg outgoing">
+                Нахеру
+                <span class="msg-time">18:32 ✓</span>
+            </div>
+
+            <div class="msg outgoing">
+                Врубила
+                <span class="msg-time">18:32 ✓</span>
+            </div>
+
+            <div class="msg incoming" style="padding: 6px; max-width: 60%;">
+                <!-- Мемная картинка Брайана -->
+                <img src="https://i.imgur.com/8N6lO2i.jpg" alt="meme" onerror="this.src='https://placehold.co/200x200/241620/ffffff?text=🐶'">
+                <span class="msg-time">18:32</span>
+            </div>
+
+            <div class="msg incoming">
+                Молодец
+                <span class="msg-time">18:32</span>
+            </div>
+
+            <!-- Интерактивная плашка -->
+            <div class="secret-box">
+                <div class="secret-title">кое-что важное ❤️ <span style="font-size:11px; opacity:0.6; font-weight:normal;">изменено 18:32</span></div>
+                <button class="secret-btn" id="open-secret">открыть</button>
+                <div class="secret-hint">(или просто нажми в любом месте)</div>
+            </div>
+        </div>
+
+        <!-- Экран терминала -->
+        <div id="terminal-screen">
+            <div class="term-line" id="line1">[system] Initializing heart.PROTOCOL_v2.0...</div>
+            <div class="term-line" id="line2">[status] <span class="term-success">READY</span></div>
+            <div class="term-line term-cursor" id="line3">> Секретное сообщение для тебя, открой его</div>
+        </div>
+
+        <!-- Экран признаний -->
+        <div id="love-screen"></div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('open-secret');
+        const terminal = document.getElementById('terminal-screen');
+        const loveScreen = document.getElementById('love-screen');
+
+        const words = [
+            "Я тебя люблю", "Я тебе кохаю", "Te amo", "I love you", 
+            "Je t'aime", "Ich liebe dich", "Seni seviyorum", "Ti amo", 
+            "Σ' αγαπώ", "Kocham cię", "Eu te amo", "Jag älskar dig", 
+            "Anh yêu em", "사랑해", "愛してる", "Я тебя люблю", "Я тебе кохаю",
+            "Te amo", "I love you", "Je t'aime", "Ich liebe dich", "Ti amo",
+            "Seni seviyorum", "Kocham cię", "Σ' αγαπώ", "Я тебя люблю",
+            "Я тебе кохаю", "Te amo", "I love you", "Eu te amo", "사랑해",
+            "Jag älskar dig", "Ti amo", "Je t'aime", "Я тебе кохаю", "Te amo",
+            "I love you", "Я тебя люблю", "Seni seviyorum", "愛してる", "Ti amo"
+        ];
+
+        btn.addEventListener('click', () => {
+            // 1. Показываем терминал
+            terminal.style.display = 'flex';
+            
+            setTimeout(() => {
+                document.getElementById('line1').style.opacity = '1';
+            }, 500);
+
+            setTimeout(() => {
+                document.getElementById('line2').style.opacity = '1';
+            }, 1200);
+
+            setTimeout(() => {
+                document.getElementById('line3').style.opacity = '1';
+            }, 1800);
+
+            // 2. Клик для перехода к взрыву слов
+            setTimeout(() => {
+                terminal.addEventListener('click', startLoveExplosion, { once: true });
+                // Или автопереход через 2.5 сек, если не кликнули
+                setTimeout(startLoveExplosion, 2500);
+            }, 2000);
+        });
+
+        function startLoveExplosion() {
+            terminal.style.display = 'none';
+            loveScreen.style.display = 'block';
+
+            let delay = 0;
+            words.forEach((word, index) => {
+                setTimeout(() => {
+                    createLoveWord(word, index);
+                }, delay);
+                delay += 120; // Постепенное появление одного за другим
+            });
+        }
+
+        function createLoveWord(text, index) {
+            const el = document.createElement('div');
+            el.className = 'love-word';
+            el.innerText = text;
+
+            // Случайные координаты (с отступами от краев)
+            const x = 15 + Math.random() * 70; // 15% - 85%
+            const y = 10 + Math.random() * 80; // 10% - 90%
+
+            // Разный размер шрифта для динамики
+            const size = 13 + Math.random() * 14; // 13px - 27px
+            el.style.fontSize = `${size}px`;
+            el.style.left = `${x}%`;
+            el.style.top = `${y}%`;
+
+            // Разные оттенки красного и розового
+            const hues = [340, 345, 350, 355, 0, 5, 10];
+            const hue = hues[Math.floor(Math.random() * hues.length)];
+            el.style.color = `hsl(${hue}, 100%, ${55 + Math.random() * 15}%)`;
+
+            loveScreen.appendChild(el);
+
+            // Эффект появления
+            setTimeout(() => {
+                el.style.opacity = '1';
+                el.style.transform = `translate(-50%, -50%) scale(${1 + Math.random() * 0.25})`;
+            }, 50);
+        }
+    </script>
+</body>
+</html>
