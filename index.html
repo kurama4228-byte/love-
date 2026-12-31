@@ -219,12 +219,20 @@
     }
     #bgMusicPlayer {
       position: fixed;
-      left: -210px;
-      bottom: 0;
+      left: 12px;
+      bottom: calc(env(safe-area-inset-bottom) + 12px);
       width: 200px;
       height: 200px;
       opacity: 0;
       pointer-events: none;
+      z-index: 35;
+      overflow: hidden;
+      border-radius: 12px;
+      transition: opacity 0.4s ease;
+    }
+    #bgMusicPlayer.visible {
+      opacity: 1;
+      pointer-events: auto;
     }
   </style>
 </head>
@@ -342,6 +350,7 @@
     const pauseBtn = document.getElementById('pauseBtn');
     const restartBtn = document.getElementById('restartBtn');
     const songBtn = document.getElementById('songBtn');
+    const bgMusicPlayer = document.getElementById('bgMusicPlayer');
     const introVideo = document.getElementById('introVideo');
     const introBlock = document.getElementById('introBlock');
     const videos = Array.from(document.querySelectorAll('.loop-vid'));
@@ -359,12 +368,12 @@
 
     window.onYouTubeIframeAPIReady = function () {
       musicPlayer = new YT.Player('bgMusicPlayer', {
-        width: 1,
-        height: 1,
+        width: 200,
+        height: 200,
         videoId: 'wEgJYwtvNek',
         playerVars: {
           autoplay: 0,
-          controls: 0,
+          controls: 1,
           playsinline: 1,
           rel: 0
         },
@@ -375,6 +384,11 @@
             musicPlayer.setVolume(100);
             if (isRunning) {
               musicPlayer.seekTo(0, true);
+              if (musicStarted) {
+                musicPlayer.unMute();
+              } else {
+                musicPlayer.mute();
+              }
               musicPlayer.playVideo();
             }
           },
@@ -417,6 +431,7 @@
     function playMusic() {
       musicStarted = true;
       songBtn.hidden = false;
+      bgMusicPlayer.classList.add('visible');
       if (playerReady && musicPlayer) {
         musicPlayer.seekTo(0, true);
         musicPlayer.setVolume(100);
@@ -483,6 +498,7 @@
       isRunning = true;
       musicStarted = false;
       songBtn.hidden = true;
+      bgMusicPlayer.classList.remove('visible');
       if (playerReady && musicPlayer) {
         musicPlayer.mute();
         musicPlayer.setVolume(100);
