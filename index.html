@@ -22,168 +22,679 @@
       position: fixed;
       bottom: 20px;
       left: 50%;
-      transform: translateX(-50%);
-      color: rgba(255, 195, 210, 0.5);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      letter-spacing: 0.4px;
-      pointer-events: none;
+      <!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Наш 2026 год • 11:11</title>
+  <style>
+    :root {
+      --bg1: #160713;
+      --bg2: #2d0c24;
+      --bg3: #120610;
+      --gold: #f5d08a;
+      --rose: #ff7eb3;
+      --text: #fff5f8;
+      --muted: rgba(255, 240, 245, 0.72);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, var(--bg2), var(--bg1) 55%, var(--bg3));
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       user-select: none;
+    }
+
+    /* Фоновый канвас для падающих лепестков и искорок */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Контейнер слайдов */
+    .slides-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 96px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(28px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 208, 138, 0.14);
+      border: 1px solid rgba(245, 208, 138, 0.35);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 8vw, 48px);
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #fff, var(--gold) 55%, var(--rose));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 6vw, 34px);
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 380px;
+      margin-bottom: 26px;
+    }
+
+    .btn-primary {
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(135deg, #ff5d9e, #d93870);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      box-shadow: 0 10px 30px rgba(255, 93, 158, 0.35);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    /* Слайд 2: Галерея фото */
+    .gallery {
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .photo-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      transform: translateY(16px);
+      opacity: 0;
+      transition: all 0.6s ease;
+    }
+
+    .slide.active .photo-card {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .slide.active .photo-card:nth-child(1) { transition-delay: 0.1s; }
+    .slide.active .photo-card:nth-child(2) { transition-delay: 0.2s; }
+    .slide.active .photo-card:nth-child(3) { transition-delay: 0.3s; }
+    .slide.active .photo-card:nth-child(4) { transition-delay: 0.4s; }
+
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(255,126,179,0.25), rgba(245,208,138,0.18));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      font-size: 12px;
+      color: var(--text);
+      margin-top: 8px;
+      line-height: 1.35;
+      padding-bottom: 2px;
+    }
+
+    /* Слайд 3: Письмо благодарности */
+    .letter-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 20px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      text-align: left;
+    }
+
+    .letter-card p {
+      font-size: 15px;
+      line-height: 1.68;
+      color: rgba(255, 245, 248, 0.92);
+      margin-bottom: 14px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .letter-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .slide.active .letter-card p {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide.active .letter-card p:nth-child(1) { transition-delay: 0.15s; }
+    .slide.active .letter-card p:nth-child(2) { transition-delay: 0.38s; }
+    .slide.active .letter-card p:nth-child(3) { transition-delay: 0.62s; }
+    .slide.active .letter-card p:nth-child(4) { transition-delay: 0.86s; }
+
+    /* Слайд 4: Хризантема любви */
+    .flower-slide {
+      justify-content: flex-start;
+      padding-top: calc(env(safe-area-inset-top) + 18px);
+    }
+
+    #chrysanthemum-canvas {
+      width: min(92vw, 400px);
+      height: min(92vw, 400px);
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--gold);
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    /* Слайд 5: Финал */
+    .signature {
+      margin-top: 22px;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+    }
+
+    .heart-pulse {
+      font-size: 46px;
+      margin-bottom: 12px;
+      animation: pulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    /* Нижняя панель навигации */
+    .nav-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(24, 9, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .dot.active {
+      width: 24px;
+      background: linear-gradient(90deg, var(--rose), var(--gold));
     }
   </style>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <div class="hint">тапни — раскрыть заново</div>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="slides-wrapper" id="slides-wrapper">
+    <!-- Слайд 1: Титульный -->
+    <section class="slide active">
+      <div class="badge">Итоги 2026 года</div>
+      <h1>Наш 2026 год</h1>
+      <p class="subtitle">
+        Целый год улыбок, поддержки, маленьких побед и моментов, которые навсегда останутся в памяти.
+      </p>
+      <button class="btn-primary" onclick="goToSlide(1)">Открыть открытку ✨</button>
+    </section>
+
+    <!-- Слайд 2: Фотографии за прошедший год -->
+    <section class="slide">
+      <div class="badge">Воспоминания</div>
+      <h2>Наши моменты за год</h2>
+      <p class="subtitle" style="margin-bottom: 14px;">
+        Каждый снимок — маленькая история, которую хочется пересматривать снова и снова.
+      </p>
+
+      <!--
+        КАК ЗАМЕНИТЬ ФОТО НА GITHUB:
+        1. Загрузите свои фото в тот же репозиторий рядом с index.html.
+        2. Назовите их photo1.jpg, photo2.jpg, photo3.jpg, photo4.jpg
+           (или поменяйте имена в src="..." ниже).
+      -->
+      <div class="gallery">
+        <div class="photo-card">
+          <div class="photo-frame">
+            <img src="photo1.jpg" alt="Момент 1" onerror="this.style.display='none'; this.parentElement.innerHTML='📸<br><small style=\'opacity:.7;font-size:11px;margin-top:6px;position:absolute;bottom:14px;\'>photo1.jpg</small>';">
+          </div>
+          <div class="photo-caption">Начало нашей истории</div>
+        </div>
+
+        <div class="photo-card">
+          <div class="photo-frame">
+            <img src="photo2.jpg" alt="Момент 2" onerror="this.style.display='none'; this.parentElement.innerHTML='🌅<br><small style=\'opacity:.7;font-size:11px;margin-top:6px;position:absolute;bottom:14px;\'>photo2.jpg</small>';">
+          </div>
+          <div class="photo-caption">Тёплые дни вместе</div>
+        </div>
+
+        <div class="photo-card">
+          <div class="photo-frame">
+            <img src="photo3.jpg" alt="Момент 3" onerror="this.style.display='none'; this.parentElement.innerHTML='💫<br><small style=\'opacity:.7;font-size:11px;margin-top:6px;position:absolute;bottom:14px;\'>photo3.jpg</small>';">
+          </div>
+          <div class="photo-caption">Смех и лучшие эмоции</div>
+        </div>
+
+        <div class="photo-card">
+          <div class="photo-frame">
+            <img src="photo4.jpg" alt="Момент 4" onerror="this.style.display='none'; this.parentElement.innerHTML='❤️<br><small style=\'opacity:.7;font-size:11px;margin-top:6px;position:absolute;bottom:14px;\'>photo4.jpg</small>';">
+          </div>
+          <div class="photo-caption">Наше любимое фото</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Слайд 3: Благодарность за прошедшее время -->
+    <section class="slide">
+      <div class="badge">От всего сердца</div>
+      <h2>Благодарность за этот год</h2>
+      <div class="letter-card">
+        <p>
+          Спасибо тебе за весь прошедший год — за каждый разговор, за искренний смех, за тепло, которое ты даришь даже на расстоянии.
+        </p>
+        <p>
+          Спасибо за поддержку в непростые дни, за терпение, веру в нас и умение превращать обычный день в особенный.
+        </p>
+        <p>
+          Благодаря тебе этот год стал по-настоящему ценным. Всё, что мы прошли вместе, сделало нас только ближе и сильнее.
+        </p>
+        <p style="color: var(--gold); font-weight: 600;">
+          Я правда очень ценю каждую минуту, проведённую с тобой.
+        </p>
+      </div>
+    </section>
+
+    <!-- Слайд 4: Хризантема любви на всех языках -->
+    <section class="slide flower-slide">
+      <div class="badge">Цветок любви</div>
+      <h2>Хризантема любви</h2>
+      <canvas id="chrysanthemum-canvas"></canvas>
+      <div class="hint">Нажми на цветок — разлетятся искорки ✨</div>
+    </section>
+
+    <!-- Слайд 5: Финальное пожелание -->
+    <section class="slide">
+      <div class="heart-pulse">💖</div>
+      <div class="badge">С наступающим 2027</div>
+      <h2>Спасибо, что ты есть</h2>
+      <p class="subtitle">
+        Пусть в новом году у нас будет ещё больше счастливых дней, тёплых встреч, красивых фотографий и сбывшихся желаний.
+      </p>
+      <button class="btn-primary" onclick="goToSlide(0)">Посмотреть сначала ↻</button>
+      <div class="signature">С любовью. 11:11</div>
+    </section>
+  </div>
+
+  <!-- Нижняя панель навигации -->
+  <div class="nav-bar">
+    <button class="nav-btn" id="prev-btn" aria-label="Назад">‹</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav-btn" id="next-btn" aria-label="Вперёд">›</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById("c");
-    const ctx = canvas.getContext("2d");
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsContainer = document.getElementById('dots');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    let currentSlide = 0;
 
-    const WORD = "я*для*тебя*";
-    let w = 0, h = 0, dpr = 1;
-    let glyphs = [];
-    let animStart = performance.now();
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      generateFlower();
-    }
-
-    // 3D-параметрическая поверхность розы/цветка с проецированием в текстовые глифы
-    function generateFlower() {
-      glyphs = [];
-      const cell = Math.max(7.5, Math.min(11, Math.min(w, h) / 56));
-      const cols = Math.floor(w / cell);
-      const rows = Math.floor(h / cell);
-      const zbuf = Array.from({ length: rows }, () => new Float32Array(cols).fill(Infinity));
-
-      const scale = Math.min(w, h) * 0.34;
-      const cx = w * 0.5;
-      const cy = h * 0.53;
-
-      const uSteps = 78;
-      const vSteps = 34;
-
-      for (let iu = 0; iu <= uSteps; iu++) {
-        const u = (iu / uSteps) * Math.PI * 10; // витки лепестков
-        for (let iv = 0; iv <= vSteps; iv++) {
-          const v = iv / vSteps;
-
-          // Форма лепестков розы
-          const petal = Math.pow(1 - 0.5 * Math.pow((1.25 * Math.pow(1 - (v % 0.25) * 4, 2) - 0.25), 2), 2);
-          const angle = u;
-          const r = (0.2 + 0.85 * v) * petal;
-
-          // 3D координаты
-          const x3 = r * Math.cos(angle);
-          const z3 = r * Math.sin(angle);
-          const y3 =
-            0.95 * Math.pow(v, 1.35) * Math.sin(angle * 0.5 + v * 4) -
-            0.42 * v * v +
-            0.18 * Math.cos(angle * 3) * v;
-
-          // Лёгкий наклон камеры сверху-спереди (как на референсе)
-          const tilt = 0.62;
-          const yRot = y3 * Math.cos(tilt) - z3 * Math.sin(tilt);
-          const zRot = y3 * Math.sin(tilt) + z3 * Math.cos(tilt);
-
-          const depth = zRot + 2.6;
-          const px = cx + (x3 * scale) / (depth * 0.55);
-          const py = cy - (yRot * scale) / (depth * 0.55);
-
-          const col = Math.floor(px / cell);
-          const row = Math.floor(py / cell);
-          if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
-
-          if (depth < zbuf[row][col]) {
-            zbuf[row][col] = depth;
-            const idx = (col + row * 3 + iu) % WORD.length;
-            const ch = WORD[idx];
-            const shade = Math.max(0, Math.min(1, (v * 0.72 + (1 - (depth - 1.6) / 2.2) * 0.45)));
-            const radial = Math.hypot(px - cx, py - cy) / scale;
-
-            glyphs.push({
-              x: px,
-              y: py,
-              ch,
-              shade,
-              radial,
-              bloomOrder: v * 0.75 + radial * 0.25 + (iu % 7) * 0.015
-            });
-          }
-        }
-      }
-
-      // Сортируем от сердцевины к краям для плавного раскрытия
-      glyphs.sort((a, b) => a.bloomOrder - b.bloomOrder);
-    }
-
-    function easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-
-    function render(now) {
-      const elapsed = (now - animStart) / 1000;
-      const duration = 3.2; // длительность раскрытия цветка
-
-      ctx.fillStyle = "#050305";
-      ctx.fillRect(0, 0, w, h);
-
-      // Мягкое свечение позади бутона
-      const glowRadius = Math.min(w, h) * (0.25 + Math.min(1, elapsed / duration) * 0.22);
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, glowRadius);
-      grad.addColorStop(0, "rgba(255, 70, 125, 0.16)");
-      grad.addColorStop(1, "rgba(5, 3, 5, 0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      const fontSize = Math.max(8, Math.min(12, Math.min(w, h) / 52));
-      ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      const cx = w * 0.5;
-      const cy = h * 0.53;
-      const breath = 1 + Math.sin(elapsed * 1.6) * 0.018;
-
-      const total = glyphs.length;
-      for (let i = 0; i < total; i++) {
-        const g = glyphs[i];
-        const revealAt = (i / total) * 0.78;
-        const localT = Math.max(0, Math.min(1, (elapsed - revealAt * duration) / 0.65));
-        if (localT <= 0) continue;
-
-        const p = easeOutCubic(localT);
-        // Раскрытие из центра наружу
-        const spread = 0.28 + 0.72 * p;
-        const drawX = cx + (g.x - cx) * spread * breath;
-        const drawY = cy + (g.y - cy) * spread * breath;
-
-        // Градиент от тёмно-бордового к ярко-розовому/коралловому
-        const hue = 336 + g.shade * 20;
-        const sat = 78 + g.shade * 22;
-        const light = 22 + g.shade * 54;
-
-        ctx.fillStyle = `hsla(${hue}, ${sat}%, ${light}%, ${0.25 + 0.75 * p})`;
-        ctx.fillText(g.ch, drawX, drawY);
-      }
-
-      requestAnimationFrame(render);
-    }
-
-    window.addEventListener("resize", resize);
-    window.addEventListener("pointerdown", () => {
-      animStart = performance.now();
+    // Создаём точки-индикаторы
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.addEventListener('click', () => goToSlide(idx));
+      dotsContainer.appendChild(dot);
     });
 
-    resize();
-    requestAnimationFrame(render);
+    const dots = Array.from(dotsContainer.children);
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      slides[currentSlide].classList.remove('active');
+      dots[currentSlide].classList.remove('active');
+      currentSlide = index;
+      slides[currentSlide].classList.add('active');
+      dots[currentSlide].classList.add('active');
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+
+      if (currentSlide === 3) {
+        flowerProgress = 0;
+      }
+    }
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+    prevBtn.disabled = true;
+
+    // Поддержка свайпов на iPhone
+    let touchStartX = 0;
+    let touchStartY = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) goToSlide(currentSlide + 1);
+        else goToSlide(currentSlide - 1);
+      }
+    }, { passive: true });
+
+    /* ===============================
+       ФОНОВЫЕ ЛЕПЕСТКИ И ИСКОРКИ
+       =============================== */
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgW, bgH;
+
+    function resizeBg() {
+      bgW = bgCanvas.width = window.innerWidth;
+      bgH = bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+
+    const petals = Array.from({ length: 28 }, () => ({
+      x: Math.random() * bgW,
+      y: Math.random() * bgH,
+      r: 3 + Math.random() * 5,
+      vy: 0.4 + Math.random() * 0.9,
+      vx: -0.3 + Math.random() * 0.6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.03,
+      alpha: 0.18 + Math.random() * 0.35,
+      gold: Math.random() > 0.65
+    }));
+
+    function drawBg() {
+      bgCtx.clearRect(0, 0, bgW, bgH);
+      for (const p of petals) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y > bgH + 15) {
+          p.y = -15;
+          p.x = Math.random() * bgW;
+        }
+        bgCtx.save();
+        bgCtx.translate(p.x, p.y);
+        bgCtx.rotate(p.rot);
+        bgCtx.globalAlpha = p.alpha;
+        bgCtx.fillStyle = p.gold ? '#f5d08a' : '#ff7eb3';
+        bgCtx.beginPath();
+        bgCtx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+        bgCtx.fill();
+        bgCtx.restore();
+      }
+      requestAnimationFrame(drawBg);
+    }
+    drawBg();
+
+    /* ===============================
+       ИНТЕРАКТИВНАЯ ХРИЗАНТЕМА ЛЮБВИ
+       =============================== */
+    const lovePhrases = [
+      "Я тебя люблю", "I love you", "Я тебе кохаю", "Je t'aime", "Te amo",
+      "Ti amo", "Ich liebe dich", "Eu te amo", "사랑해", "愛してる",
+      "我爱你", "أحبك", "Seni seviyorum", "Ik hou van jou", "Kocham cię",
+      "Σ' αγαπώ", "Jag älskar dig", "Jeg elsker deg", "Jeg elsker dig",
+      "Minä rakastan sinua", "Miluji tě", "Szeretlek", "Te iubesc",
+      "Обичам те", "Volim te", "Ljubim te", "მიყვარხარ", "Ես քեզ սիրում եմ",
+      "मैं तुमसे प्यार करता हूँ", "ฉันรักคุณ", "Anh yêu em", "Aku cinta kamu",
+      "Nakupenda", "Ani ohev otach"
+    ];
+
+    const flCanvas = document.getElementById('chrysanthemum-canvas');
+    const flCtx = flCanvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let flSize = 360;
+    let flowerProgress = 0;
+    let flowerAngle = 0;
+    const sparks = [];
+
+    function setupFlowerCanvas() {
+      const rect = flCanvas.getBoundingClientRect();
+      flSize = Math.max(260, rect.width || 340);
+      flCanvas.width = flSize * dpr;
+      flCanvas.height = flSize * dpr;
+      flCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', setupFlowerCanvas);
+    setTimeout(setupFlowerCanvas, 50);
+
+    function spawnSparks(x, y) {
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * 3.8;
+        sparks.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          heart: Math.random() > 0.55,
+          size: 4 + Math.random() * 6
+        });
+      }
+    }
+
+    flCanvas.addEventListener('pointerdown', (e) => {
+      const rect = flCanvas.getBoundingClientRect();
+      spawnSparks(e.clientX - rect.left, e.clientY - rect.top);
+    });
+
+    function drawChrysanthemum() {
+      flCtx.clearRect(0, 0, flSize, flSize);
+      const cx = flSize / 2;
+      const cy = flSize / 2;
+      const maxR = flSize * 0.44;
+      const total = 102;
+
+      if (currentSlide === 3 && flowerProgress < 1) {
+        flowerProgress = Math.min(1, flowerProgress + 0.015);
+      }
+      flowerAngle += 0.0022;
+
+      const goldenAngle = 2.399963229728653;
+
+      for (let i = 0; i < total; i++) {
+        const ratio = i / total;
+        if (ratio > flowerProgress) break;
+
+        const r = Math.sqrt(ratio) * maxR;
+        const theta = i * goldenAngle + flowerAngle;
+        const x = cx + Math.cos(theta) * r;
+        const y = cy + Math.sin(theta) * r;
+        const phrase = lovePhrases[i % lovePhrases.length];
+
+        flCtx.save();
+        flCtx.translate(x, y);
+        flCtx.rotate(theta);
+        const fontSize = Math.max(7.5, Math.min(13, 8 + ratio * 5.2));
+        flCtx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        flCtx.textAlign = 'center';
+        flCtx.textBaseline = 'middle';
+
+        // Градиент лепестков от золотистой сердцевины к розовым краям
+        const hue = 335 + (1 - ratio) * 42;
+        const light = 72 + (1 - ratio) * 14;
+        flCtx.fillStyle = `hsla(${hue}, 92%, ${light}%, ${0.45 + 0.5 * (1 - ratio * 0.45)})`;
+        flCtx.shadowColor = `hsla(${hue}, 100%, 65%, 0.45)`;
+        flCtx.shadowBlur = 8;
+        flCtx.fillText(phrase, 0, 0);
+        flCtx.restore();
+      }
+
+      // Светящаяся сердцевина цветка
+      const glow = flCtx.createRadialGradient(cx, cy, 2, cx, cy, maxR * 0.22);
+      glow.addColorStop(0, 'rgba(255, 240, 180, 0.9)');
+      glow.addColorStop(0.5, 'rgba(255, 126, 179, 0.35)');
+      glow.addColorStop(1, 'rgba(255, 126, 179, 0)');
+      flCtx.fillStyle = glow;
+      flCtx.beginPath();
+      flCtx.arc(cx, cy, maxR * 0.22, 0, Math.PI * 2);
+      flCtx.fill();
+
+      // Искорки и сердечки при нажатии
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.024;
+        if (s.life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        flCtx.save();
+        flCtx.globalAlpha = s.life;
+        if (s.heart) {
+          flCtx.font = `${s.size * 2}px sans-serif`;
+          flCtx.fillText('💖', s.x, s.y);
+        } else {
+          flCtx.fillStyle = '#f5d08a';
+          flCtx.beginPath();
+          flCtx.arc(s.x, s.y, s.size * 0.45, 0, Math.PI * 2);
+          flCtx.fill();
+        }
+        flCtx.restore();
+      }
+
+      requestAnimationFrame(drawChrysanthemum);
+    }
+    drawChrysanthemum();
   </script>
 </body>
 </html>
