@@ -219,10 +219,10 @@
     }
     #bgMusicPlayer {
       position: fixed;
-      left: 0;
+      left: -210px;
       bottom: 0;
-      width: 1px;
-      height: 1px;
+      width: 200px;
+      height: 200px;
       opacity: 0;
       pointer-events: none;
     }
@@ -236,6 +236,7 @@
   <div class="controls">
     <button class="ctrl-btn" id="pauseBtn" type="button">Пауза</button>
     <button class="ctrl-btn" id="restartBtn" type="button">Заново</button>
+    <button class="ctrl-btn" id="songBtn" type="button" hidden>♫ Включить песню</button>
   </div>
 
   <div id="bgMusicPlayer" aria-hidden="true"></div>
@@ -340,6 +341,7 @@
     const startBtn = document.getElementById('startBtn');
     const pauseBtn = document.getElementById('pauseBtn');
     const restartBtn = document.getElementById('restartBtn');
+    const songBtn = document.getElementById('songBtn');
     const introVideo = document.getElementById('introVideo');
     const introBlock = document.getElementById('introBlock');
     const videos = Array.from(document.querySelectorAll('.loop-vid'));
@@ -369,8 +371,19 @@
         events: {
           onReady: function () {
             playerReady = true;
+            musicPlayer.mute();
             musicPlayer.setVolume(100);
-            if (musicStarted) musicPlayer.playVideo();
+            if (isRunning) {
+              musicPlayer.seekTo(0, true);
+              musicPlayer.playVideo();
+            }
+          },
+          onError: function () {
+            songBtn.hidden = false;
+            songBtn.textContent = 'Открыть песню';
+            songBtn.onclick = function () {
+              window.open('https://youtu.be/wEgJYwtvNek', '_blank', 'noopener');
+            };
           }
         }
       });
@@ -401,13 +414,19 @@
       }
     }
 
-    function startMusic() {
-      if (musicStarted) return;
+    function playMusic() {
       musicStarted = true;
+      songBtn.hidden = false;
       if (playerReady && musicPlayer) {
         musicPlayer.seekTo(0, true);
+        musicPlayer.setVolume(100);
+        musicPlayer.unMute();
         musicPlayer.playVideo();
       }
+    }
+
+    function startMusic() {
+      if (!musicStarted) playMusic();
     }
 
     function stopMusic() {
@@ -463,8 +482,13 @@
       isPaused = false;
       isRunning = true;
       musicStarted = false;
+      songBtn.hidden = true;
       if (playerReady && musicPlayer) {
+        musicPlayer.mute();
+        musicPlayer.setVolume(100);
         musicPlayer.stopVideo();
+        musicPlayer.seekTo(0, true);
+        musicPlayer.playVideo();
       }
       pauseBtn.textContent = 'Пауза';
 
@@ -487,6 +511,7 @@
       }
     });
     restartBtn.addEventListener('click', beginFilm);
+    songBtn.addEventListener('click', playMusic);
   </script>
   <script src="https://www.youtube.com/iframe_api"></script>
 </body>
