@@ -217,6 +217,15 @@
       backdrop-filter: blur(8px);
       cursor: pointer;
     }
+    #bgMusicPlayer {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -229,7 +238,7 @@
     <button class="ctrl-btn" id="restartBtn" type="button">Заново</button>
   </div>
 
-  <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+  <div id="bgMusicPlayer" aria-hidden="true"></div>
 
   <div class="viewport">
     <div class="credits-track" id="track">
@@ -331,7 +340,6 @@
     const startBtn = document.getElementById('startBtn');
     const pauseBtn = document.getElementById('pauseBtn');
     const restartBtn = document.getElementById('restartBtn');
-    const music = document.getElementById('bgMusic');
     const introVideo = document.getElementById('introVideo');
     const introBlock = document.getElementById('introBlock');
     const videos = Array.from(document.querySelectorAll('.loop-vid'));
@@ -342,6 +350,45 @@
     let frameId = 0;
     let isRunning = false;
     let isPaused = false;
+    let musicStarted = false;
+    let musicPlayer = null;
+    let playerReady = false;
+
+    window.onYouTubeIframeAPIReady = function () {
+      musicPlayer = new YT.Player('bgMusicPlayer', {
+        width: 1,
+        height: 1,
+        videoId: 'wEgJYwtvNek',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          playsinline: 1,
+          rel: 0
+        },
+        events: {
+          onReady: function () {
+            playerReady = true;
+          }
+        }
+      });
+    };
+
+    function startMusic() {
+      if (musicStarted) return;
+      musicStarted = true;
+      if (playerReady && musicPlayer) {
+        musicPlayer.seekTo(0, true);
+        musicPlayer.playVideo();
+      }
+    }
+
+    function stopMusic() {
+      if (playerReady && musicPlayer) musicPlayer.pauseVideo();
+    }
+
+    function resumeMusic() {
+      if (playerReady && musicPlayer && musicStarted) musicPlayer.playVideo();
+    }
 
     function startAllVideos() {
       [introVideo, ...videos].forEach((video) => {
@@ -365,6 +412,11 @@
         const introVisible = introBottom > 0 && introTop < window.innerHeight;
         introVideo.style.opacity = introVisible ? '1' : '0';
 
+        const introMiddle = introTop + introBlock.offsetHeight / 2;
+        if (!musicStarted && introMiddle <= window.innerHeight / 2) {
+          startMusic();
+        }
+
         if (y < -track.offsetHeight - 80) {
           isRunning = false;
           return;
@@ -380,10 +432,12 @@
       lastTime = 0;
       isPaused = false;
       isRunning = true;
+      musicStarted = false;
+      if (playerReady && musicPlayer) {
+        musicPlayer.stopVideo();
+      }
       pauseBtn.textContent = 'Пауза';
 
-      music.currentTime = 0;
-      music.play().catch(() => {});
       startAllVideos();
       frameId = requestAnimationFrame(animate);
     }
@@ -394,14 +448,15 @@
       isPaused = !isPaused;
       pauseBtn.textContent = isPaused ? 'Дальше' : 'Пауза';
       if (isPaused) {
-        music.pause();
+        stopMusic();
         [introVideo, ...videos].forEach((video) => video.pause());
       } else {
-        music.play().catch(() => {});
+        resumeMusic();
         startAllVideos();
       }
     });
     restartBtn.addEventListener('click', beginFilm);
   </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
