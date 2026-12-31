@@ -53,6 +53,19 @@
       );
     }
 
+    .intro-video {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.62) saturate(0.92);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+    }
+
     .start-screen {
       position: fixed;
       inset: 0;
@@ -117,6 +130,14 @@
     .text-block {
       width: 100%;
       text-align: center;
+    }
+    .intro-copy {
+      padding: 22px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      background: rgba(6, 4, 8, 0.34);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(7px);
     }
     .tag {
       margin-bottom: 12px;
@@ -201,6 +222,7 @@
 <body>
   <div class="bar top"></div>
   <div class="fade-mask"></div>
+  <video class="intro-video" id="introVideo" src="intro.mp4" muted loop playsinline autoplay preload="auto"></video>
 
   <div class="controls">
     <button class="ctrl-btn" id="pauseBtn" type="button">Пауза</button>
@@ -211,12 +233,29 @@
 
   <div class="viewport">
     <div class="credits-track" id="track">
-      <div class="text-block">
+      <div class="text-block intro-copy" id="introBlock">
         <div class="tag">2026</div>
-        <h2>Спасибо за этот год</h2>
+        <h2>Кисонька моя, любовь моя</h2>
         <p>
-          За то, что была рядом, за твой смех, поддержку и тепло,
-          которые делали даже самые тяжёлые дни светлее.
+          Вот уже почти год, как мы вместе, а сейчас встречаем новый год.
+          Мы с тобой сделали ещё один шаг навстречу будущему.
+          За этот год мы многому научились вместе, а ты продолжаешь меня вдохновлять
+          становиться лучше ради тебя. Ты поддерживаешь меня как никто другой в моей жизни.
+          <br><br>
+          Спасибо тебе за твою любовь и заботу, за то, что ты ценишь меня
+          и всегда приходишь на помощь. Спасибо тебе за твою семью,
+          которая приняла меня так тепло. Когда мне писал Саша, поздравляли мама и сестра,
+          а она сказала, что вы меня ждёте, я, честно, чуть не заплакал.
+          <br><br>
+          Спасибо тебе за тот тортик. Он стал первым в моей жизни тортиком,
+          и мне было так приятно, любимая. Даже на расстоянии ты смогла
+          сделать для меня праздник.
+          <br><br>
+          Спасибо тебе за этот год. Это самый лучший год в моей жизни — клянусь.
+          Несмотря на то, что мы далеко друг от друга,
+          я всегда чувствую твоё присутствие.
+          <br><br>
+          Я очень сильно тебя люблю ❤️
         </p>
       </div>
 
@@ -293,6 +332,8 @@
     const pauseBtn = document.getElementById('pauseBtn');
     const restartBtn = document.getElementById('restartBtn');
     const music = document.getElementById('bgMusic');
+    const introVideo = document.getElementById('introVideo');
+    const introBlock = document.getElementById('introBlock');
     const videos = Array.from(document.querySelectorAll('.loop-vid'));
     const speedPxPerSec = 36;
 
@@ -303,7 +344,7 @@
     let isPaused = false;
 
     function startAllVideos() {
-      videos.forEach((video) => {
+      [introVideo, ...videos].forEach((video) => {
         video.muted = true;
         video.play().catch(() => {});
       });
@@ -318,6 +359,11 @@
       if (!isPaused) {
         y -= speedPxPerSec * dt;
         track.style.transform = `translate(-50%, ${y}px)`;
+
+        const introTop = y + introBlock.offsetTop;
+        const introBottom = introTop + introBlock.offsetHeight;
+        const introVisible = introBottom > 0 && introTop < window.innerHeight;
+        introVideo.style.opacity = introVisible ? '1' : '0';
 
         if (y < -track.offsetHeight - 80) {
           isRunning = false;
@@ -349,7 +395,7 @@
       pauseBtn.textContent = isPaused ? 'Дальше' : 'Пауза';
       if (isPaused) {
         music.pause();
-        videos.forEach((video) => video.pause());
+        [introVideo, ...videos].forEach((video) => video.pause());
       } else {
         music.play().catch(() => {});
         startAllVideos();
