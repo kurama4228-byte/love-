@@ -168,28 +168,12 @@
       align-items: center;
       gap: 18px;
     }
-    .media-frame {
-      width: 100%;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 18px;
-      background: #140b16;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
-    }
-    .media-frame img,
-    .media-frame video {
+    .media-block img,
+    .media-block video {
       display: block;
       width: 100%;
-      height: auto;
-      max-height: 62vh;
-      object-fit: cover;
-    }
-    .caption {
-      padding: 0 6px;
-      color: #fff5f8;
-      font-size: clamp(16px, 4.3vw, 18px);
-      line-height: 1.65;
-      text-align: center;
+      max-height: 72vh;
+      object-fit: contain;
     }
     .final-mark {
       margin-top: 24px;
@@ -267,73 +251,35 @@
       </div>
 
       <div class="media-block">
-        <div class="media-frame">
-          <img src="IMG_0009.jpeg" alt="Наше совместное фото">
-        </div>
-        <div class="caption">В этот момент я нашёл свой дом.</div>
-
-        <div class="media-frame">
-          <video class="loop-vid" src="sleep.mp4" loop playsinline preload="none"></video>
-        </div>
-        <div class="caption">
-          Кися, ты мой дом. Ты человек, с которым моя душа становится спокойной,
-          и все переживания уходят — остаётся только тишина и мы с тобой.
-          Когда я сижу молча и с серьёзным лицом, это не значит, что я без настроения.
-          Поверь, в этот момент я самый счастливый человек.
-        </div>
+        <img src="IMG_0009.jpeg" alt="Наше совместное фото">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="tag">Один из лучших дней</div>
-        <div class="media-frame">
-          <img src="IMG_0033.jpeg" alt="Фото одного из наших лучших дней">
-        </div>
-        <div class="caption">
-          Помнишь этот момент?)<br>
-          Мы тут так счастливы, как и всегда хыхцх
-        </div>
+        <img src="IMG_0030.jpeg" alt="Наш совместный момент">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="media-frame">
-          <img src="IMG_1284.jpeg" alt="Мы вместе, улыбаемся на камеру">
-        </div>
-        <div class="caption">Этот момент хочется сохранить ❤️</div>
+        <img src="IMG_0033.jpeg" alt="Мы вместе фотографируемся">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="media-frame">
-          <img src="IMG_1276.jpeg" alt="Она целует меня в щёку">
-        </div>
-        <div class="caption">Самые тёплые моменты — рядом с тобой ❤️</div>
+        <img src="IMG_0094.jpeg" alt="Фото с букетом">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="media-frame">
-          <img src="IMG_1274.jpeg" alt="Мы вместе фотографируемся снизу">
-        </div>
-        <div class="caption">А здесь мы просто дурачимся вместе ❤️</div>
+        <img src="IMG_1284.jpeg" alt="Мы вместе, улыбаемся на камеру">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="media-frame">
-          <video class="loop-vid" src="moment1.mp4" loop playsinline preload="none" aria-label="Наше видео"></video>
-        </div>
-        <div class="caption">Ещё один момент, который хочется сохранить ❤️</div>
+        <img src="IMG_1276.jpeg" alt="Она целует меня в щёку">
       </div>
 
       <div class="media-block" style="margin-top: 28px;">
-        <div class="tag">Наш вайб</div>
-        <div class="media-frame">
-          <video class="loop-vid" src="park1.mp4" loop playsinline preload="none"></video>
-        </div>
-        <div class="media-frame">
-          <video class="loop-vid" src="park2.mp4" loop playsinline preload="none"></video>
-        </div>
-        <div class="caption">
-          Помнишь, как мы с тобой гуляли?)<br>
-          Это настолько вайб был — гулять с тобой, моей хорошей, в таком красивом городе.
-        </div>
+        <img src="IMG_1274.jpeg" alt="Мы вместе фотографируемся снизу">
+      </div>
+
+      <div class="media-block" style="margin-top: 28px;">
+        <video class="loop-vid" src="moment1.mp4" muted loop playsinline preload="none" aria-label="Наше видео"></video>
       </div>
 
       <div class="text-block" style="margin-top: 40px; padding-bottom: 12vh;">
@@ -373,32 +319,6 @@
     let isRunning = false;
     let isPaused = false;
     let musicStarted = false;
-    let videoAudioContext = null;
-
-    function prepareVideoAudio() {
-      if (!videoAudioContext) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) {
-          videos.forEach((video) => {
-            video.muted = true;
-          });
-          return;
-        }
-
-        videoAudioContext = new AudioContext();
-        videos.forEach((video) => {
-          const source = videoAudioContext.createMediaElementSource(video);
-          const gain = videoAudioContext.createGain();
-          gain.gain.value = 0.18;
-          source.connect(gain);
-          gain.connect(videoAudioContext.destination);
-        });
-      }
-
-      if (videoAudioContext.state === 'suspended') {
-        videoAudioContext.resume().catch(() => {});
-      }
-    }
 
     function playMusic() {
       musicStarted = true;
@@ -438,7 +358,8 @@
       introVideo.muted = true;
       introVideo.play().catch(() => {});
       videos.forEach((video) => {
-        video.muted = false;
+        video.muted = true;
+        video.volume = 0;
         video.play().catch(() => {});
       });
     }
@@ -488,7 +409,6 @@
       music.play().catch(() => {
         songBtn.hidden = false;
       });
-      prepareVideoAudio();
       startAllVideos();
       frameId = requestAnimationFrame(animate);
     }
